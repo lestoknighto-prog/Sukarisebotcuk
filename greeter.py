@@ -52,7 +52,7 @@ class BenimBotum(Bot):
                 except Exception: pass
 
     async def on_start(self, session_metadata):
-        dc_log("🟢 Bot Aktif (7/24)", "ASKODASIBOT 7/24 bulut sunucusundan odaya bağlandı!", 3066993)
+        dc_log("🟢 Bot Aktif (7/24)", "ASKODASIBOT tüm yetki, ışınlanma ve oto-mute kurallarıyla bağlandı!", 3066993)
         asyncio.create_task(self.dongu())
 
     async def on_user_join(self, user: User, position: Location):
@@ -85,7 +85,7 @@ class BenimBotum(Bot):
         if not message.strip().startswith("!"): return
         p = message.strip().split(); cmd = p[0].lower(); arg = p[1].lstrip("@") if len(p) > 1 else ""; yv = self.yetki(user.username)
 
-        if cmd == "!help": await self.api.chat("📜 !ask @isim | !report @isim sebep (5 rep=Oto Mute) | !ls | !roll | 💎 VIP: !mute (max 15dk), !git, !duyuru, !vipdans | 👮 Mod+: !tp, !gel, !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil")
+        if cmd == "!help": await self.api.chat("📜 !ask @isim | !report @isim sebep (5 rep=Oto Mute) | !ls | !roll | 💎 VIP: !mute @isim (max 15dk), !git, !duyuru, !vipdans | 👮 Mod+: !tp, !gel, !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil")
         elif cmd == "!ls":
             s, m, v = ", ".join(f"@{x}" for x in self.roller["staff"]) or "Yok", ", ".join(f"@{x}" for x in self.roller["mod"]) or "Yok", ", ".join(f"@{x}" for x in self.roller["vip"]) or "Yok"
             await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {s} | 👮 MOD: {m} | 💎 VIP: {v}")
