@@ -42,17 +42,17 @@ class BenimBotum(Bot):
             try: await self.api.send_emote(random.choice(dans))
             except Exception: pass
             if s % 50 == 0:
-                try: await self.api.chat("💘 Aşk Odası 🇹🇷🇷🇺 | !help | !ask @isim | VIP (500K Gold): !mute (max 15dk), !git, !duyuru, !vipdans")
+                try: await self.api.chat("💘 Aşk Odası 🇹🇷🇷🇺 | !help | !ask @isim | VIP: !mute (max 15dk), !git, !duyuru, !vipdans")
                 except Exception: pass
 
     async def on_start(self, sm):
-        dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT 7/24 bulut sunucusundan bağlandı!", 3066993); asyncio.create_task(self.dongu())
+        dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT 7/24 aktif!", 3066993); asyncio.create_task(self.dongu())
 
     async def on_user_join(self, user: User, pos: Location):
-        u = user.username; self.oda[u.lower()], self.konum[u.lower()], yv = user, pos, self.yetki(u); dc("📥 Katıldı", f"**@{u}** odaya girdi.", 3066993)
+        u = user.username; self.oda[u.lower()], self.konum[u.lower()], yv = user, pos, self.yetki(u); dc("📥 Katıldı", f"**@{u}** girdi.", 3066993)
         if yv == 4: await self.api.chat(f"👑✨ MEKANIN SAHİBİ @{u} ODAYA TEŞRİF ETTİ! HOŞ GELDİN KRAL! ✨👑")
         elif yv in (2, 3): await self.api.chat(f"🛡️🔥 YETKİLİMİZ @{u} ODAYA GİRİŞ YAPTI! HOŞ GELDİN! 🔥🛡️")
-        elif yv == 1: await self.api.chat(f"💎✨ DİKKAT! VIP ÜYEMİZ @{u} SAHNEDE! HOŞ GELDİN! ✨💎")
+        elif yv == 1: await self.api.chat(f"💎✨ VIP ÜYEMİZ @{u} SAHNEDE! HOŞ GELDİN! ✨💎")
         else: await self.api.chat(f"🌹✨ Hoş geldin @{u}! / Добро пожаловать! 🇹🇷🇷🇺 Komutlar için !help yaz! ✨🌹")
 
     async def on_user_move(self, user: User, pos: Location): self.oda[user.username.lower()], self.konum[user.username.lower()] = user, pos
@@ -60,8 +60,8 @@ class BenimBotum(Bot):
 
     async def on_tip(self, s: User, r: User, tip):
         m, u = getattr(tip, "amount", 0), s.username.lower(); t = self.bagis.get(u, 0) + m; self.bagis[u] = t; kaydet("bagislar.json", self.bagis)
-        dc("💰 Bahşiş", f"**@{s.username}** -> **{m} Gold** (Toplam: {t})", 15844367); await self.api.chat(f"💖🎉 TEŞEKKÜRLER @{s.username}! {m} Gold için sağ ol! 🎉💖")
-        if t >= VIP_SINIR and u not in self.roller["vip"]: self.roller["vip"].append(u); kaydet("roller.json", self.roller); await self.api.chat(f"💎👑 TEBRİKLER @{s.username}! 500K Gold ile ARTIK VIP OLDUN! 👑💎")
+        dc("💰 Bahşiş", f"**@{s.username}** -> **{m} Gold**", 15844367); await self.api.chat(f"💖🎉 TEŞEKKÜRLER @{s.username}! {m} Gold için sağ ol! 🎉💖")
+        if t >= VIP_SINIR and u not in self.roller["vip"]: self.roller["vip"].append(u); kaydet("roller.json", self.roller); await self.api.chat(f"💎👑 TEBRİKLER @{s.username}! ARTIK VIP OLDUN! 👑💎")
 
     async def on_chat(self, user: User, message: str):
         dc(f"💬 @{user.username}", message, 3447003); self.oda[user.username.lower()] = user
@@ -110,4 +110,5 @@ class BenimBotum(Bot):
             if not (uid := await self.id_bul(arg)): return await self.api.chat(f"❌ @{arg} bulunamadı.")
             try: await self.api.mute(uid, 1); await self.api.chat(f"🔊 @{arg} susturması kaldırıldı!")
             except Exception as e: await self.api.chat(f"⚠️ Unmute Hatası: {e}")
-        elif cmd in ("!kick", "!ban") and arg:
+        elif cmd in ("!kick", "!ban") and arg and (uid := await self.id_bul(arg)):
+            if (cmd == "!kick" and yv >= 2) or (cmd == "!ban" and yv >= 3):
