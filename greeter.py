@@ -52,7 +52,7 @@ class BenimBotum(Bot):
                 except Exception: pass
 
     async def on_start(self, session_metadata):
-        dc_log("🟢 Bot Aktif (7/24)", "ASKODASIBOT yeni kurallarla bağlandı!", 3066993)
+        dc_log("🟢 Bot Aktif (7/24)", "ASKODASIBOT 7/24 bulut sunucusundan odaya bağlandı!", 3066993)
         asyncio.create_task(self.dongu())
 
     async def on_user_join(self, user: User, position: Location):
@@ -139,5 +139,3 @@ class BenimBotum(Bot):
             for r in self.reportlar[-3:]: await self.api.chat(f"#{r['id']} [{r['tarih']}] @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
         elif cmd == "!reporttemizle" and yv >= 4: self.reportlar = []; kaydet("reportlar.json", self.reportlar); await self.api.chat("🗑️ Reportlar temizlendi.")
         elif cmd == "!vipekle" and yv >= 3 and arg:
-            if arg.lower() not in self.roller["vip"]: self.roller["vip"].append(arg.lower()); kaydet("roller.json", self.roller)
-            await self.api.chat(f"💎 @{arg} artık VIP!")
