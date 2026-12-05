@@ -133,35 +133,19 @@ class BenimBotum(Bot):
             simdi = time.time()
             gonderen = user.username.lower()
             gecen_sure = simdi - self.son_report_zamani.get(gonderen, 0)
-
             if gecen_sure < REPORT_SURESI:
                 kalan = int(REPORT_SURESI - gecen_sure)
                 return await self.api.chat(f"@{user.username}, tekrar report için {kalan} sn bekle.")
-
             if len(parcalar) < 3:
                 return await self.api.chat("Kullanım: !report @kullanici sebep")
-
             hedef_kisi = parcalar[1].lstrip("@")
             sebep = " ".join(parcalar[2:])
             tarih = datetime.now().strftime("%d.%m.%Y %H:%M")
-
-            yeni_kayit = {
-                "id": len(self.reportlar) + 1,
-                "tarih": tarih,
-                "eden": user.username,
-                "edilen": hedef_kisi,
-                "sebep": sebep,
-            }
+            yeni_kayit = {"id": len(self.reportlar) + 1, "tarih": tarih, "eden": user.username, "edilen": hedef_kisi, "sebep": sebep}
             self.reportlar.append(yeni_kayit)
             veri_kaydet(REPORT_DOSYASI, self.reportlar)
             self.son_report_zamani[gonderen] = simdi
-
-            discord_gonder(
-                RAPOR_WEBHOOK,
-                f"🚨 YENİ RAPOR (#{yeni_kayit['id']})",
-                f"**Şikayet Eden:** @{user.username}\n**Şikayet Edilen:** @{hedef_kisi}\n**Sebep:** {sebep}",
-                15158332
-            )
+            discord_gonder(RAPOR_WEBHOOK, f"🚨 YENİ RAPOR (#{yeni_kayit['id']})", f"**Şikayet Eden:** @{user.username}\n**Şikayet Edilen:** @{hedef_kisi}\n**Sebep:** {sebep}", 15158332)
             await self.api.chat(f"@{user.username}, @{hedef_kisi} bildirimin kaydedildi (#{yeni_kayit['id']}).")
 
         elif komut == "!reportlar":
@@ -253,3 +237,6 @@ class BenimBotum(Bot):
 
         elif komut == "!ban":
             if seviye < 2:
+                return await self.api.chat("Yetkin yok (STAFF+).")
+            if not arg:
+                return await self.api.chat("Kullanım: !ban @kullanici")
