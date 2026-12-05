@@ -36,7 +36,7 @@ Issues = "https://github.com/fluxuscode/sukarise-bot-sdk/issues"
 sukarisebot = "sukarisebot.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
 
 [tool.setuptools.package-data]
 sukarisebot = ["py.typed"]
