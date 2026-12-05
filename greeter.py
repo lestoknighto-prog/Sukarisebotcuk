@@ -1,15 +1,58 @@
 import json
 import os
 import random
+import threading
 import time
+import urllib.request
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
+
+# --- RENDER 7/24 UYANIK KALMA SUNUCUSU ---
+class PingHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"ASKODASIBOT 7/24 AKTIF!")
+    def log_message(self, format, *args):
+        pass
+
+def web_sunucusu_baslat():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), PingHandler)
+    server.serve_forever()
+
+threading.Thread(target=web_sunucusu_baslat, daemon=True).start()
+# ----------------------------------------
 
 OWNER = "alo911"
 ROL_DOSYASI = "roller.json"
 REPORT_DOSYASI = "reportlar.json"
 REPORT_SURESI = 20
 
+SOHBET_WEBHOOK = "BURAYA_SOHBET_WEBHOOK_LINKI"
+RAPOR_WEBHOOK = "BURAYA_RAPOR_WEBHOOK_LINKI"
+
+def discord_gonder(webhook_url, baslik, aciklama, renk=3447003):
+    if not webhook_url or "BURAYA_" in webhook_url:
+        return
+    veri = {
+        "embeds": [{
+            "title": baslik,
+            "description": aciklama,
+            "color": renk,
+            "footer": {"text": f"SukaRise Log • {datetime.now().strftime('%d.%m.%Y %H:%M:%S')}"}
+        }]
+    }
+    try:
+        req = urllib.request.Request(
+            webhook_url,
+            data=json.dumps(veri).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+        )
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        pass
 
 def veri_yukle(dosya, varsayilan):
     if os.path.exists(dosya):
@@ -17,11 +60,9 @@ def veri_yukle(dosya, varsayilan):
             return json.load(f)
     return varsayilan
 
-
 def veri_kaydet(dosya, veri):
     with open(dosya, "w", encoding="utf-8") as f:
         json.dump(veri, f, ensure_ascii=False, indent=2)
-
 
 class BenimBotum(Bot):
     def __init__(self):
@@ -52,17 +93,20 @@ class BenimBotum(Bot):
         return None
 
     async def on_start(self, session_metadata) -> None:
-        print("✅ BOT ODAYA BAŞARIYLA BAĞLANDI!")
+        print("BOT 7/24 ODAYA BAGLANDI!")
+        discord_gonder(SOHBET_WEBHOOK, "🟢 Bot Aktif (7/24)", "ASKODASIBOT bulut sunucusundan odaya bağlandı.", 3066993)
 
     async def on_user_join(self, user: User, position: Location) -> None:
         self.odadakiler[user.username.lower()] = user
+        discord_gonder(SOHBET_WEBHOOK, "📥 Odaya Katıldı", f"**@{user.username}** odaya giriş yaptı.", 3066993)
         await self.api.chat(f"Hoş geldin @{user.username}! Komutlar için !help yaz.")
 
     async def on_user_leave(self, user: User) -> None:
         self.odadakiler.pop(user.username.lower(), None)
+        discord_gonder(SOHBET_WEBHOOK, "📤 Odadan Ayrıldı", f"**@{user.username}** odadan çıktı.", 15158332)
 
     async def on_chat(self, user: User, message: str) -> None:
-        print(f"[SOHBET] {user.username}: {message}")
+        discord_gonder(SOHBET_WEBHOOK, f"💬 @{user.username}", message, 3447003)
         self.odadakiler[user.username.lower()] = user
         msg = message.strip()
         if not msg.startswith("!"):
@@ -114,7 +158,12 @@ class BenimBotum(Bot):
             veri_kaydet(REPORT_DOSYASI, self.reportlar)
             self.son_report_zamani[gonderen] = simdi
 
-            print(f"[REPORT #{yeni_kayit['id']}] {tarih} | @{user.username} -> @{hedef_kisi}: {sebep}")
+            discord_gonder(
+                RAPOR_WEBHOOK,
+                f"🚨 YENİ RAPOR (#{yeni_kayit['id']})",
+                f"**Şikayet Eden:** @{user.username}\n**Şikayet Edilen:** @{hedef_kisi}\n**Sebep:** {sebep}",
+                15158332
+            )
             await self.api.chat(f"@{user.username}, @{hedef_kisi} bildirimin kaydedildi (#{yeni_kayit['id']}).")
 
         elif komut == "!reportlar":
@@ -204,27 +253,3 @@ class BenimBotum(Bot):
             if seviye < 2:
                 return await self.api.chat("Yetkin yok (STAFF+).")
             if not arg:
-                return await self.api.chat("Kullanım: !ban @kullanici")
-            uid = await self.kullanici_id_bul(arg)
-            if not uid:
-                return await self.api.chat(f"@{arg} odada bulunamadı.")
-            try:
-                await self.api.ban(uid)
-                await self.api.chat(f"@{arg} yasaklandı!")
-            except Exception as e:
-                await self.api.chat(f"Ban hatası: {e}")
-
-        elif komut == "!unban":
-            if seviye < 2:
-                return await self.api.chat("Yetkin yok (STAFF+).")
-            if not arg:
-                return await self.api.chat("Kullanım: !unban @kullanici")
-            try:
-                await self.api.unban(arg)
-                await self.api.chat(f"@{arg} yasağı kaldırıldı!")
-            except Exception as e:
-                await self.api.chat(f"Unban hatası: {e}")
-
-
-if __name__ == "__main__":
-    BenimBotum().start()
