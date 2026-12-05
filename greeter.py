@@ -8,7 +8,6 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
 
-# --- RENDER 7/24 UYANIK KALMA SUNUCUSU ---
 class PingHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -23,7 +22,6 @@ def web_sunucusu_baslat():
     server.serve_forever()
 
 threading.Thread(target=web_sunucusu_baslat, daemon=True).start()
-# ----------------------------------------
 
 OWNER = "alo911"
 ROL_DOSYASI = "roller.json"
@@ -195,6 +193,8 @@ class BenimBotum(Bot):
         elif komut == "!staffsil":
             if seviye < 3:
                 return await self.api.chat("Sadece Owner kullanabilir.")
+            if not arg:
+                return await self.api.chat("Kullanım: !staffsil @kullanici")
             hedef = arg.lower()
             if hedef in self.roller["staff"]:
                 self.roller["staff"].remove(hedef)
@@ -215,6 +215,8 @@ class BenimBotum(Bot):
         elif komut == "!modsil":
             if seviye < 2:
                 return await self.api.chat("Sadece Owner ve Staff kullanabilir.")
+            if not arg:
+                return await self.api.chat("Kullanım: !modsil @kullanici")
             hedef = arg.lower()
             if hedef in self.roller["mod"]:
                 self.roller["mod"].remove(hedef)
@@ -251,5 +253,3 @@ class BenimBotum(Bot):
 
         elif komut == "!ban":
             if seviye < 2:
-                return await self.api.chat("Yetkin yok (STAFF+).")
-            if not arg:
