@@ -51,7 +51,7 @@ class BenimBotum(Bot):
                 except Exception: pass
 
     async def on_start(self, sm):
-        dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT 7/24 bulut sunucusundan odaya bağlandı!", 3066993)
+        dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT güncellenmiş ışınlanma ve mute/unmute ile bağlandı!", 3066993)
         asyncio.create_task(self.dongu())
 
     async def on_user_join(self, user: User, pos: Location):
@@ -90,10 +90,16 @@ class BenimBotum(Bot):
             o = random.randint(1, 100); await self.api.chat(f"💘 @{user.username} ❤️ @{arg} Aşk Uyumu: %{o} — {'💍 Evlilik!' if o > 80 else ('🔥 Harika!' if o > 50 else '💔 Arkadaş...')}")
         elif cmd == "!roll": await self.api.chat(f"🎲 @{user.username} zar attı: {random.randint(1, 6)}")
         elif cmd in ("!tp", "!gel") and yv >= 2 and arg:
-            uid, pos = await self.id_bul(arg), self.konum.get(user.username.lower())
-            if uid and pos: await self.api.teleport(uid, pos); await self.api.chat(f"⚡ @{arg} yanına çekildi!")
+            uid = await self.id_bul(arg)
+            pos = self.konum.get(user.username.lower()) or next((u.position for u in getattr(getattr(self, "room", None), "users", []) if u.username.lower() == user.username.lower()), None)
+            if not uid or not pos: return await self.api.chat("❌ Kullanıcı bulunamadı veya önce bir adım yürü.")
+            try: await self.api.teleport(uid, pos); await self.api.chat(f"⚡ @{arg} yanına çekildi!")
+            except Exception as e: await self.api.chat(f"⚠️ TP Hatası: {e}")
         elif cmd == "!git" and yv >= 1 and arg:
-            if pos := self.konum.get(arg.lower()): await self.api.teleport(user.id, pos); await self.api.chat(f"⚡ @{user.username}, @{arg} yanına gitti!")
+            pos = self.konum.get(arg.lower()) or next((u.position for u in getattr(getattr(self, "room", None), "users", []) if u.username.lower() == arg.lower()), None)
+            if not pos: return await self.api.chat(f"❌ @{arg} odada bulunamadı.")
+            try: await self.api.teleport(user.id, pos); await self.api.chat(f"⚡ @{user.username}, @{arg} yanına gitti!")
+            except Exception as e: await self.api.chat(f"⚠️ Git Hatası: {e}")
         elif cmd == "!duyuru" and yv >= 1 and len(p) > 1 and time.time() - self.sduy.get(user.username.lower(), 0) >= 30:
             self.sduy[user.username.lower()] = time.time(); await self.api.chat(f"📢💎 [VIP - @{user.username}]: {' '.join(p[1:])} 💎📢")
         elif cmd == "!vipdans" and yv >= 1:
@@ -109,7 +115,7 @@ class BenimBotum(Bot):
             await self.api.chat(f"✅ @{hedef} bildirildi ({rs}/5).")
             if rs >= 5 and (uid := await self.id_bul(hedef)):
                 try: await self.api.mute(uid, 900); dc("🔇 OTO-MUTE", f"**@{hedef}** 5 rapordan 15 dk susturuldu!", 15158332); await self.api.chat(f"🔇🚨 @{hedef} 5 rapordan 15 DK SUSTURULDU!")
-                except Exception: pass
+                except Exception as e: await self.api.chat(f"⚠️ Oto-mute hatası: {e}")
         elif cmd == "!reportlar" and yv >= 2:
             for r in self.rep[-3:]: await self.api.chat(f"#{r['id']} @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
         elif cmd == "!reporttemizle" and yv >= 4: self.rep = []; kaydet("reportlar.json", self.rep); await self.api.chat("🗑️ Reportlar temizlendi.")
@@ -118,21 +124,11 @@ class BenimBotum(Bot):
             if (rol == "staff" and yv < 4) or (rol in ("vip", "mod") and yv < 3): return
             if "ekle" in cmd and arg.lower() not in self.roller[rol]: self.roller[rol].append(arg.lower()); kaydet("roller.json", self.roller); await self.api.chat(f"✅ @{arg} artık {rol.upper()}!")
             elif "sil" in cmd and arg.lower() in self.roller[rol]: self.roller[rol].remove(arg.lower()); kaydet("roller.json", self.roller); await self.api.chat(f"🗑️ @{arg} {rol.upper()}'dan silindi.")
-        elif cmd == "!mute" and arg and yv >= 1 and (uid := await self.id_bul(arg)):
+        elif cmd == "!mute" and arg and yv >= 1:
+            if not (uid := await self.id_bul(arg)): return await self.api.chat(f"❌ @{arg} odada bulunamadı.")
             dk = int(p[2]) if len(p) > 2 and p[2].isdigit() else 15
             if yv == 1 and dk > 15: return await self.api.chat("💎 VIP max 15 dk susturabilir!")
             try: await self.api.mute(uid, dk * 60); await self.api.chat(f"🔇 @{arg} {dk} dk susturuldu!")
-            except Exception: pass
-        elif cmd == "!unmute" and yv >= 2 and arg and (uid := await self.id_bul(arg)):
-            try: await self.api.unmute(uid); await self.api.chat(f"🔊 @{arg} susturması kalktı!")
-            except Exception: pass
-        elif cmd in ("!kick", "!ban") and arg and (uid := await self.id_bul(arg)):
-            if (cmd == "!kick" and yv >= 2) or (cmd == "!ban" and yv >= 3):
-                try: await getattr(self.api, cmd[1:])(uid); await self.api.chat(f"✅ @{arg} işlem başarılı ({cmd})!")
-                except Exception: pass
-        elif cmd == "!unban" and yv >= 3 and arg:
-            try: await self.api.unban(arg); await self.api.chat(f"🔓 @{arg} yasağı kalktı!")
-            except Exception: pass
-
-if __name__ == "__main__":
-    BenimBotum().start()
+            except Exception as e: await self.api.chat(f"⚠️ Mute Hatası: {e}")
+        elif cmd == "!unmute" and yv >= 2 and arg:
+            if not (uid := await self.id_bul(arg)): return await self.api.chat(f"❌ @{arg} odada bulunamadı.")
