@@ -1,9 +1,4 @@
-import json
-import os
-import random
-import threading
-import time
-import urllib.request
+import json, os, random, threading, time, urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
@@ -16,227 +11,117 @@ class PingHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-def web_sunucusu_baslat():
-    port = int(os.environ.get("PORT", 10000))
-    server = HTTPServer(("0.0.0.0", port), PingHandler)
-    server.serve_forever()
-
-threading.Thread(target=web_sunucusu_baslat, daemon=True).start()
+threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), PingHandler).serve_forever(), daemon=True).start()
 
 OWNER = "alo911"
-ROL_DOSYASI = "roller.json"
-REPORT_DOSYASI = "reportlar.json"
-REPORT_SURESI = 20
-
 SOHBET_WEBHOOK = "BURAYA_SOHBET_WEBHOOK_LINKI"
 RAPOR_WEBHOOK = "BURAYA_RAPOR_WEBHOOK_LINKI"
 
-def discord_gonder(webhook_url, baslik, aciklama, renk=3447003):
-    if not webhook_url or "BURAYA_" in webhook_url:
-        return
-    veri = {
-        "embeds": [{
-            "title": baslik,
-            "description": aciklama,
-            "color": renk,
-            "footer": {"text": f"SukaRise Log • {datetime.now().strftime('%d.%m.%Y %H:%M:%S')}"}
-        }]
-    }
-    try:
-        req = urllib.request.Request(
-            webhook_url,
-            data=json.dumps(veri).encode("utf-8"),
-            headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-        )
-        urllib.request.urlopen(req, timeout=5)
-    except Exception:
-        pass
+def dc_log(url, baslik, mesaj, renk=3447003):
+    if not url or "BURAYA_" in url: return
+    veri = {"embeds": [{"title": baslik, "description": mesaj, "color": renk, "footer": {"text": datetime.now().strftime("%d.%m.%Y %H:%M")}}]}
+    try: urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(veri).encode(), headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}), timeout=5)
+    except Exception: pass
 
-def veri_yukle(dosya, varsayilan):
-    if os.path.exists(dosya):
-        with open(dosya, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return varsayilan
+def yukle(dosya, varsayilan):
+    return json.load(open(dosya, "r", encoding="utf-8")) if os.path.exists(dosya) else varsayilan
 
-def veri_kaydet(dosya, veri):
-    with open(dosya, "w", encoding="utf-8") as f:
-        json.dump(veri, f, ensure_ascii=False, indent=2)
+def kaydet(dosya, veri):
+    json.dump(veri, open(dosya, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 class BenimBotum(Bot):
     def __init__(self):
         super().__init__()
-        self.roller = veri_yukle(ROL_DOSYASI, {"staff": [], "mod": []})
-        self.reportlar = veri_yukle(REPORT_DOSYASI, [])
+        self.roller = yukle("roller.json", {"staff": [], "mod": []})
+        self.reportlar = yukle("reportlar.json", [])
         self.odadakiler = {}
-        self.son_report_zamani = {}
+        self.son_rep = {}
 
-    def yetki_seviyesi(self, username: str) -> int:
-        u = username.lower()
-        if u == OWNER:
-            return 3
-        if u in self.roller["staff"]:
-            return 2
-        if u in self.roller["mod"]:
-            return 1
-        return 0
+    def yetki(self, u):
+        u = u.lower()
+        return 3 if u == OWNER else (2 if u in self.roller["staff"] else (1 if u in self.roller["mod"] else 0))
 
-    async def kullanici_id_bul(self, hedef_adi: str):
-        hedef = hedef_adi.lstrip("@").lower()
-        if hedef in self.odadakiler:
-            return self.odadakiler[hedef].id
-        if hasattr(self, "room") and hasattr(self.room, "users"):
-            for u in self.room.users:
-                if u.username.lower() == hedef:
-                    return u.id
+    async def id_bul(self, isim):
+        h = isim.lstrip("@").lower()
+        if h in self.odadakiler: return self.odadakiler[h].id
+        for u in getattr(getattr(self, "room", None), "users", []):
+            if u.username.lower() == h: return u.id
         return None
 
-    async def on_start(self, session_metadata) -> None:
+    async def on_start(self, session_metadata):
         print("BOT 7/24 ODAYA BAGLANDI!")
-        discord_gonder(SOHBET_WEBHOOK, "🟢 Bot Aktif (7/24)", "ASKODASIBOT bulut sunucusundan odaya bağlandı.", 3066993)
+        dc_log(SOHBET_WEBHOOK, "🟢 Bot Aktif (7/24)", "ASKODASIBOT bulut sunucusundan odaya bağlandı.", 3066993)
 
-    async def on_user_join(self, user: User, position: Location) -> None:
+    async def on_user_join(self, user: User, position: Location):
         self.odadakiler[user.username.lower()] = user
-        discord_gonder(SOHBET_WEBHOOK, "📥 Odaya Katıldı", f"**@{user.username}** odaya giriş yaptı.", 3066993)
+        dc_log(SOHBET_WEBHOOK, "📥 Katıldı", f"**@{user.username}** odaya girdi.", 3066993)
         await self.api.chat(f"Hoş geldin @{user.username}! Komutlar için !help yaz.")
 
-    async def on_user_leave(self, user: User) -> None:
+    async def on_user_leave(self, user: User):
         self.odadakiler.pop(user.username.lower(), None)
-        discord_gonder(SOHBET_WEBHOOK, "📤 Odadan Ayrıldı", f"**@{user.username}** odadan çıktı.", 15158332)
+        dc_log(SOHBET_WEBHOOK, "📤 Ayrıldı", f"**@{user.username}** odadan çıktı.", 15158332)
 
-    async def on_chat(self, user: User, message: str) -> None:
-        discord_gonder(SOHBET_WEBHOOK, f"💬 @{user.username}", message, 3447003)
+    async def on_chat(self, user: User, message: str):
+        dc_log(SOHBET_WEBHOOK, f"💬 @{user.username}", message, 3447003)
         self.odadakiler[user.username.lower()] = user
         msg = message.strip()
-        if not msg.startswith("!"):
-            return
+        if not msg.startswith("!"): return
+        p = msg.split()
+        cmd = p[0].lower()
+        arg = p[1].lstrip("@") if len(p) > 1 else ""
+        yv = self.yetki(user.username)
 
-        parcalar = msg.split()
-        komut = parcalar[0].lower()
-        arg = parcalar[1].lstrip("@") if len(parcalar) > 1 else ""
-        seviye = self.yetki_seviyesi(user.username)
-
-        if komut == "!help":
+        if cmd == "!help":
             await self.api.chat("Komutlar: !report @isim sebep | !ls | !roll | !dans | Mod+: !reportlar, !kick, !mute | Staff+: !ban, !unban, !modekle | Owner: !staffekle")
-
-        elif komut == "!ls":
-            staff_list = ", ".join(f"@{s}" for s in self.roller["staff"]) or "Yok"
-            mod_list = ", ".join(f"@{m}" for m in self.roller["mod"]) or "Yok"
-            await self.api.chat(f"Owner: @{OWNER} | STAFF: {staff_list} | MOD: {mod_list}")
-
-        elif komut == "!roll":
+        elif cmd == "!ls":
+            s = ", ".join(f"@{x}" for x in self.roller["staff"]) or "Yok"
+            m = ", ".join(f"@{x}" for x in self.roller["mod"]) or "Yok"
+            await self.api.chat(f"Owner: @{OWNER} | STAFF: {s} | MOD: {m}")
+        elif cmd == "!roll":
             await self.api.chat(f"@{user.username} zar attı: {random.randint(1, 6)}")
-
-        elif komut == "!dans":
+        elif cmd == "!dans":
             await self.api.send_emote("dance-macarena")
-
-        elif komut == "!report":
+        elif cmd == "!report":
             simdi = time.time()
-            gonderen = user.username.lower()
-            gecen_sure = simdi - self.son_report_zamani.get(gonderen, 0)
-            if gecen_sure < REPORT_SURESI:
-                kalan = int(REPORT_SURESI - gecen_sure)
-                return await self.api.chat(f"@{user.username}, tekrar report için {kalan} sn bekle.")
-            if len(parcalar) < 3:
-                return await self.api.chat("Kullanım: !report @kullanici sebep")
-            hedef_kisi = parcalar[1].lstrip("@")
-            sebep = " ".join(parcalar[2:])
-            tarih = datetime.now().strftime("%d.%m.%Y %H:%M")
-            yeni_kayit = {"id": len(self.reportlar) + 1, "tarih": tarih, "eden": user.username, "edilen": hedef_kisi, "sebep": sebep}
-            self.reportlar.append(yeni_kayit)
-            veri_kaydet(REPORT_DOSYASI, self.reportlar)
-            self.son_report_zamani[gonderen] = simdi
-            discord_gonder(RAPOR_WEBHOOK, f"🚨 YENİ RAPOR (#{yeni_kayit['id']})", f"**Şikayet Eden:** @{user.username}\n**Şikayet Edilen:** @{hedef_kisi}\n**Sebep:** {sebep}", 15158332)
-            await self.api.chat(f"@{user.username}, @{hedef_kisi} bildirimin kaydedildi (#{yeni_kayit['id']}).")
-
-        elif komut == "!reportlar":
-            if seviye < 1:
-                return await self.api.chat("Sadece MOD, STAFF ve OWNER görebilir.")
-            if not self.reportlar:
-                return await self.api.chat("Henüz report kaydı yok.")
-            for r in self.reportlar[-3:]:
-                await self.api.chat(f"#{r['id']} [{r['tarih']}] @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
-
-        elif komut == "!reporttemizle":
-            if seviye < 3:
-                return await self.api.chat("Sadece Owner temizleyebilir.")
+            g = user.username.lower()
+            if simdi - self.son_rep.get(g, 0) < 20:
+                return await self.api.chat(f"@{user.username}, tekrar report için {int(20 - (simdi - self.son_rep.get(g, 0)))} sn bekle.")
+            if len(p) < 3: return await self.api.chat("Kullanım: !report @kullanici sebep")
+            hedef, sebep = p[1].lstrip("@"), " ".join(p[2:])
+            kayit = {"id": len(self.reportlar) + 1, "tarih": datetime.now().strftime("%d.%m.%Y %H:%M"), "eden": user.username, "edilen": hedef, "sebep": sebep}
+            self.reportlar.append(kayit)
+            kaydet("reportlar.json", self.reportlar)
+            self.son_rep[g] = simdi
+            dc_log(RAPOR_WEBHOOK, f"🚨 YENİ RAPOR (#{kayit['id']})", f"**Eden:** @{user.username}\n**Edilen:** @{hedef}\n**Sebep:** {sebep}", 15158332)
+            await self.api.chat(f"@{user.username}, @{hedef} bildirimin kaydedildi (#{kayit['id']}).")
+        elif cmd == "!reportlar" and yv >= 1:
+            if not self.reportlar: return await self.api.chat("Henüz report yok.")
+            for r in self.reportlar[-3:]: await self.api.chat(f"#{r['id']} [{r['tarih']}] @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
+        elif cmd == "!reporttemizle" and yv >= 3:
             self.reportlar = []
-            veri_kaydet(REPORT_DOSYASI, self.reportlar)
-            await self.api.chat("Report kayıtları temizlendi.")
-
-        elif komut == "!staffekle":
-            if seviye < 3:
-                return await self.api.chat("Sadece Owner kullanabilir.")
-            if not arg:
-                return await self.api.chat("Kullanım: !staffekle @kullanici")
-            hedef = arg.lower()
-            if hedef not in self.roller["staff"]:
-                self.roller["staff"].append(hedef)
-                veri_kaydet(ROL_DOSYASI, self.roller)
+            kaydet("reportlar.json", self.reportlar)
+            await self.api.chat("Reportlar temizlendi.")
+        elif cmd == "!staffekle" and yv >= 3 and arg:
+            if arg.lower() not in self.roller["staff"]: self.roller["staff"].append(arg.lower()); kaydet("roller.json", self.roller)
             await self.api.chat(f"@{arg} artık STAFF!")
-
-        elif komut == "!staffsil":
-            if seviye < 3:
-                return await self.api.chat("Sadece Owner kullanabilir.")
-            if not arg:
-                return await self.api.chat("Kullanım: !staffsil @kullanici")
-            hedef = arg.lower()
-            if hedef in self.roller["staff"]:
-                self.roller["staff"].remove(hedef)
-                veri_kaydet(ROL_DOSYASI, self.roller)
-                await self.api.chat(f"@{arg} STAFF listesinden silindi.")
-
-        elif komut == "!modekle":
-            if seviye < 2:
-                return await self.api.chat("Sadece Owner ve Staff kullanabilir.")
-            if not arg:
-                return await self.api.chat("Kullanım: !modekle @kullanici")
-            hedef = arg.lower()
-            if hedef not in self.roller["mod"]:
-                self.roller["mod"].append(hedef)
-                veri_kaydet(ROL_DOSYASI, self.roller)
+        elif cmd == "!staffsil" and yv >= 3 and arg:
+            if arg.lower() in self.roller["staff"]: self.roller["staff"].remove(arg.lower()); kaydet("roller.json", self.roller); await self.api.chat(f"@{arg} STAFF listesinden silindi.")
+        elif cmd == "!modekle" and yv >= 2 and arg:
+            if arg.lower() not in self.roller["mod"]: self.roller["mod"].append(arg.lower()); kaydet("roller.json", self.roller)
             await self.api.chat(f"@{arg} artık MOD!")
-
-        elif komut == "!modsil":
-            if seviye < 2:
-                return await self.api.chat("Sadece Owner ve Staff kullanabilir.")
-            if not arg:
-                return await self.api.chat("Kullanım: !modsil @kullanici")
-            hedef = arg.lower()
-            if hedef in self.roller["mod"]:
-                self.roller["mod"].remove(hedef)
-                veri_kaydet(ROL_DOSYASI, self.roller)
-                await self.api.chat(f"@{arg} MOD listesinden silindi.")
-
-        elif komut == "!kick":
-            if seviye < 1:
-                return await self.api.chat("Yetkin yok (MOD+).")
-            if not arg:
-                return await self.api.chat("Kullanım: !kick @kullanici")
-            uid = await self.kullanici_id_bul(arg)
-            if not uid:
-                return await self.api.chat(f"@{arg} odada bulunamadı.")
+        elif cmd == "!modsil" and yv >= 2 and arg:
+            if arg.lower() in self.roller["mod"]: self.roller["mod"].remove(arg.lower()); kaydet("roller.json", self.roller); await self.api.chat(f"@{arg} MOD listesinden silindi.")
+        elif cmd in ("!kick", "!mute", "!ban") and arg:
+            if (cmd in ("!kick", "!mute") and yv < 1) or (cmd == "!ban" and yv < 2): return await self.api.chat("Yetkin yok.")
+            uid = await self.id_bul(arg)
+            if not uid: return await self.api.chat(f"@{arg} odada bulunamadı.")
             try:
-                await self.api.kick(uid)
-                await self.api.chat(f"@{arg} odadan atıldı!")
-            except Exception as e:
-                await self.api.chat(f"Kick hatası: {e}")
+                await getattr(self.api, cmd[1:])(uid)
+                await self.api.chat(f"@{arg} işlem başarılı ({cmd})!")
+            except Exception as e: await self.api.chat(f"Hata: {e}")
+        elif cmd == "!unban" and yv >= 2 and arg:
+            try: await self.api.unban(arg); await self.api.chat(f"@{arg} yasağı kaldırıldı!")
+            except Exception as e: await self.api.chat(f"Hata: {e}")
 
-        elif komut == "!mute":
-            if seviye < 1:
-                return await self.api.chat("Yetkin yok (MOD+).")
-            if not arg:
-                return await self.api.chat("Kullanım: !mute @kullanici")
-            uid = await self.kullanici_id_bul(arg)
-            if not uid:
-                return await self.api.chat(f"@{arg} odada bulunamadı.")
-            try:
-                await self.api.mute(uid)
-                await self.api.chat(f"@{arg} susturuldu!")
-            except Exception as e:
-                await self.api.chat(f"Mute hatası: {e}")
-
-        elif komut == "!ban":
-            if seviye < 2:
-                return await self.api.chat("Yetkin yok (STAFF+).")
-            if not arg:
-                return await self.api.chat("Kullanım: !ban @kullanici")
+if __name__ == "__main__":
+    BenimBotum().start()
