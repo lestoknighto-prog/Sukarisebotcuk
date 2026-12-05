@@ -1,0 +1,7 @@
+aiohttp<4,>=3.13
+
+[test]
+pytest>=9
+mypy>=1.15
+pyright>=1.1.400
+ruff>=0.8
