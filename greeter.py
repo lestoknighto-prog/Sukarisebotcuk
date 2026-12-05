@@ -10,6 +10,7 @@ class Ping(BaseHTTPRequestHandler):
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), Ping).serve_forever(), daemon=True).start()
 
 OWNER, VIP_SINIR = "alo911", 500000
+SABIT_STAFF = []  # Kalıcı staff isimlerini buraya ekleyebilirsin: ["isim1", "isim2"]
 WEBHOOK = "https://discord.com"
 
 def dc(b, m, r=3447003):
@@ -23,7 +24,9 @@ def kaydet(d, v): json.dump(v, open(d, "w", encoding="utf-8"), ensure_ascii=Fals
 class BenimBotum(Bot):
     def __init__(self):
         super().__init__()
-        self.roller = yukle("roller.json", {"staff": [], "mod": [], "vip": []}); self.roller.setdefault("vip", [])
+        self.roller = yukle("roller.json", {"staff": list(SABIT_STAFF), "mod": [], "vip": []})
+        for s in SABIT_STAFF:
+            if s.lower() not in self.roller["staff"]: self.roller["staff"].append(s.lower())
         self.bagis, self.rep, self.oda, self.srep = yukle("bagislar.json", {}), yukle("reportlar.json", []), {}, {}
 
     def yetki(self, u):
@@ -41,7 +44,7 @@ class BenimBotum(Bot):
             try: await self.api.send_emote(random.choice(dans))
             except Exception: pass
 
-    async def on_start(self, sm): dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT sadeleştirilmiş sürümle aktif!", 3066993); asyncio.create_task(self.dongu())
+    async def on_start(self, sm): dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT aktif!", 3066993); asyncio.create_task(self.dongu())
 
     async def on_user_join(self, user: User, pos: Location):
         u = user.username; self.oda[u.lower()], yv = user, self.yetki(u); dc("📥 Katıldı", f"**@{u}** girdi.", 3066993)
@@ -63,7 +66,7 @@ class BenimBotum(Bot):
         dc(f"💬 @{user.username}", message, 3447003); self.oda[user.username.lower()] = user
         if not message.strip().startswith("!"): return
         p = message.strip().split(); cmd = p[0].lower(); arg = p[1].lstrip("@") if len(p) > 1 else ""; yv = self.yetki(user.username)
-        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute @isim (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle")
+        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle")
         elif cmd == "!ls": await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {', '.join(f'@{x}' for x in self.roller['staff']) or 'Yok'} | 👮 MOD: {', '.join(f'@{x}' for x in self.roller['mod']) or 'Yok'} | 💎 VIP: {', '.join(f'@{x}' for x in self.roller['vip']) or 'Yok'}")
         elif cmd == "!report" and len(p) >= 3:
             g = user.username.lower()
@@ -72,7 +75,7 @@ class BenimBotum(Bot):
             self.rep.append(k); kaydet("reportlar.json", self.rep); self.srep[g] = time.time(); rs = sum(1 for r in self.rep if r["edilen"].lower() == hedef.lower())
             dc(f"🚨 RAPOR (#{k['id']})", f"**Eden:** @{user.username}\n**Edilen:** @{hedef} ({rs}/5)\n**Sebep:** {sebep}", 15158332); await self.api.chat(f"✅ @{hedef} bildirildi ({rs}/5).")
             if rs >= 5 and (uid := await self.id_bul(hedef)):
-                try: await self.api.mute(uid, 900); dc("🔇 OTO-MUTE", f"**@{hedef}** 5 rapordan 15 dk susturuldu!", 15158332); await self.api.chat(f"🔇🚨 @{hedef} 5 rapordan 15 DK SUSTURULDU!")
+                try: await self.api.mute(uid, 900); await self.api.chat(f"🔇🚨 @{hedef} 5 rapordan 15 DK SUSTURULDU!")
                 except Exception: pass
         elif cmd == "!reportlar" and yv >= 2:
             for r in self.rep[-3:]: await self.api.chat(f"#{r['id']} @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
