@@ -112,3 +112,7 @@ class BenimBotum(Bot):
                 except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
         elif cmd == "!unban" and yv >= 3 and arg:
             try: await self.api.unban(arg); await self.api.chat(f"🔓 @{arg} yasağı kalktı!")
+            except Exception as e: await self.api.chat(f"⚠️ Unban Hatası: {e}")
+
+if __name__ == "__main__":
+    BenimBotum().start()
