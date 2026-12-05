@@ -14,12 +14,12 @@ class PingHandler(BaseHTTPRequestHandler):
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), PingHandler).serve_forever(), daemon=True).start()
 
 OWNER = "alo911"
-SOHBET_WEBHOOK = "BURAYA_SOHBET_WEBHOOK_LINKI"
-RAPOR_WEBHOOK = "BURAYA_RAPOR_WEBHOOK_LINKI"
+SOHBET_WEBHOOK = "https://discord.com"
+RAPOR_WEBHOOK = "https://discord.com"
 
 def dc_log(url, baslik, mesaj, renk=3447003):
-    if not url or "BURAYA_" in url: return
-    veri = {"embeds": [{"title": baslik, "description": mesaj, "color": renk, "footer": {"text": datetime.now().strftime("%d.%m.%Y %H:%M")}}]}
+    if not url: return
+    veri = {"embeds": [{"title": baslik, "description": mesaj, "color": renk, "footer": {"text": f"AŞKODASI LOG • {datetime.now().strftime('%d.%m.%Y %H:%M')}"}}]}
     try: urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(veri).encode(), headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}), timeout=5)
     except Exception: pass
 
@@ -50,16 +50,16 @@ class BenimBotum(Bot):
 
     async def on_start(self, session_metadata):
         print("BOT 7/24 ODAYA BAGLANDI!")
-        dc_log(SOHBET_WEBHOOK, "🟢 Bot Aktif (7/24)", "ASKODASIBOT bulut sunucusundan odaya bağlandı.", 3066993)
+        dc_log(SOHBET_WEBHOOK, "🟢 Bot Aktif (7/24)", "ASKODASIBOT bulut sunucusundan odaya bağlandı ve canlı kayıt başladı!", 3066993)
 
     async def on_user_join(self, user: User, position: Location):
         self.odadakiler[user.username.lower()] = user
-        dc_log(SOHBET_WEBHOOK, "📥 Katıldı", f"**@{user.username}** odaya girdi.", 3066993)
+        dc_log(SOHBET_WEBHOOK, "📥 Odaya Katıldı", f"**@{user.username}** odaya giriş yaptı.", 3066993)
         await self.api.chat(f"Hoş geldin @{user.username}! Komutlar için !help yaz.")
 
     async def on_user_leave(self, user: User):
         self.odadakiler.pop(user.username.lower(), None)
-        dc_log(SOHBET_WEBHOOK, "📤 Ayrıldı", f"**@{user.username}** odadan çıktı.", 15158332)
+        dc_log(SOHBET_WEBHOOK, "📤 Odadan Ayrıldı", f"**@{user.username}** odadan çıktı.", 15158332)
 
     async def on_chat(self, user: User, message: str):
         dc_log(SOHBET_WEBHOOK, f"💬 @{user.username}", message, 3447003)
@@ -92,7 +92,7 @@ class BenimBotum(Bot):
             self.reportlar.append(kayit)
             kaydet("reportlar.json", self.reportlar)
             self.son_rep[g] = simdi
-            dc_log(RAPOR_WEBHOOK, f"🚨 YENİ RAPOR (#{kayit['id']})", f"**Eden:** @{user.username}\n**Edilen:** @{hedef}\n**Sebep:** {sebep}", 15158332)
+            dc_log(RAPOR_WEBHOOK, f"🚨 YENİ RAPOR (#{kayit['id']})", f"**Şikayet Eden:** @{user.username}\n**Şikayet Edilen:** @{hedef}\n**Sebep:** {sebep}", 15158332)
             await self.api.chat(f"@{user.username}, @{hedef} bildirimin kaydedildi (#{kayit['id']}).")
         elif cmd == "!reportlar" and yv >= 1:
             if not self.reportlar: return await self.api.chat("Henüz report yok.")
