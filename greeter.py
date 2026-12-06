@@ -4,8 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
 
 OWNER, VIP_SINIR, SABIT_STAFF, WEBHOOK = "alo911", 500000, [], "https://discord.com"
-ODA_ID = "room-30dd9c9c7a1a6835"
-API_TOKEN = "srbot_b0b490aba3b6878a7f75889438ba76f2cd2e59ab01ebbfc6bdb637846763bc65"
+ODA_ID, API_TOKEN = "room-30dd9c9c7a1a6835", "srbot_b0b490aba3b6878a7f75889438ba76f2cd2e59ab01ebbfc6bdb637846763bc65"
 
 class Ping(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -26,8 +25,6 @@ class BenimBotum(Bot):
     def __init__(self):
         super().__init__()
         self.roller = yukle("roller.json", {"staff": list(SABIT_STAFF), "mod": [], "vip": []})
-        for s in SABIT_STAFF:
-            if s.lower() not in self.roller["staff"]: self.roller["staff"].append(s.lower())
         self.bagis, self.rep, self.banlar = yukle("bagislar.json", {}), yukle("reportlar.json", []), yukle("banlar.json", {})
         self.noktalar = [Location(n["x"], n["y"], n["z"]) for n in yukle("noktalar.json", [])]
         self.oda, self.srep, self.konumlar = {}, {}, {}
@@ -56,7 +53,7 @@ class BenimBotum(Bot):
                 else: await self.api.send_emote(random.choice(dans))
             except Exception: pass
 
-    async def on_start(self, sm): dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT aktif!", 3066993); asyncio.create_task(self.dongu())
+    async def on_start(self, sm): dc("🟢 Bot Aktif", "ASKODASIBOT aktif!", 3066993); asyncio.create_task(self.dongu())
     async def on_user_move(self, user: User, pos: Location): self.konumlar[user.username.lower()] = pos
 
     async def on_user_join(self, user: User, pos: Location):
@@ -67,12 +64,12 @@ class BenimBotum(Bot):
         else: await self.api.chat(f"🌹✨ Hoş geldin @{u}! / Добро пожаловать! 🇹🇷🇷🇺 Komutlar için !help yaz! ✨🌹")
 
     async def on_user_leave(self, user: User):
-        self.oda.pop(user.username.lower(), None); self.konumlar.pop(user.username.lower(), None); dc("📤 Ayrıldı", f"**@{user.username}** çıktı.", 15158332)
+        self.oda.pop(user.username.lower(), None); self.konumlar.pop(user.username.lower(), None)
         await self.api.chat(f"👋✨ Görüşürüz @{user.username}, yine bekleriz! / До встречи! ✨👋")
 
     async def on_tip(self, s: User, r: User, tip):
         m, u = getattr(tip, "amount", 0), s.username.lower(); t = self.bagis.get(u, 0) + m; self.bagis[u] = t; kaydet("bagislar.json", self.bagis)
-        dc("💰 Bahşiş", f"**@{s.username}** -> **{m} Gold**", 15844367); await self.api.chat(f"💖🎉 TEŞEKKÜRLER @{s.username}! {m} Gold için sağ ol! 🎉💖")
+        await self.api.chat(f"💖🎉 TEŞEKKÜRLER @{s.username}! {m} Gold için sağ ol! 🎉💖")
         if t >= VIP_SINIR and u not in self.roller["vip"]: self.roller["vip"].append(u); kaydet("roller.json", self.roller); await self.api.chat(f"💎👑 TEBRİKLER @{s.username}! 500K Gold ile ARTIK VIP OLDUN! 👑💎")
 
     async def on_chat(self, user: User, message: str):
@@ -86,7 +83,7 @@ class BenimBotum(Bot):
             if time.time() - self.srep.get(g, 0) < 20: return await self.api.chat("⏳ 20 sn bekle.")
             hedef, sebep = p[1].lstrip("@"), " ".join(p[2:]); k = {"id": len(self.rep) + 1, "tarih": datetime.now().strftime("%d.%m.%Y %H:%M"), "eden": user.username, "edilen": hedef, "sebep": sebep}
             self.rep.append(k); kaydet("reportlar.json", self.rep); self.srep[g] = time.time(); rs = sum(1 for r in self.rep if r["edilen"].lower() == hedef.lower())
-            dc(f"🚨 RAPOR (#{k['id']})", f"**Eden:** @{user.username}\n**Edilen:** @{hedef} ({rs}/5)\n**Sebep:** {sebep}", 15158332); await self.api.chat(f"✅ @{hedef} bildirildi ({rs}/5).")
+            await self.api.chat(f"✅ @{hedef} bildirildi ({rs}/5).")
             if rs >= 5 and (uid := await self.id_bul(hedef)):
                 try: await self.api.mute(uid, 900); await self.api.chat(f"🔇🚨 @{hedef} 5 rapordan 15 DK SUSTURULDU!")
                 except Exception: pass
@@ -122,3 +119,9 @@ class BenimBotum(Bot):
             else: await self.api.chat("⚠️ Yürüme desteklenmiyor.")
         elif cmd == "!noktaekle" and yv >= 3:
             if not (pos := self.konumlar.get(user.username.lower())): return await self.api.chat("⚠️ 1 adım atıp tekrar dene!")
+            self.noktalar.append(pos); kaydet("noktalar.json", [{"x": n.x, "y": n.y, "z": n.z} for n in self.noktalar]); await self.api.chat(f"📍 Nokta kaydedildi! ({len(self.noktalar)})")
+        elif cmd == "!noktasil" and yv >= 3: self.noktalar.clear(); kaydet("noktalar.json", []); await self.api.chat("🗑️ Noktalar sıfırlandı.")
+
+if __name__ == "__main__":
+    from sukarisebot.__main__ import main
+    sys.argv = ["sukarisebot", "greeter:BenimBotum", ODA_ID, API_TOKEN]
