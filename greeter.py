@@ -39,10 +39,19 @@ class BenimBotum(Bot):
 
     async def dongu(self):
         dans = ["dance-macarena", "dance-tiktok8", "dance-blackpink", "dance-tiktok2", "emote-wave"]
+        adim = 0
         while True:
-            await asyncio.sleep(12)
-            try: await self.api.send_emote(random.choice(dans))
-            except Exception: pass
+            await asyncio.sleep(10)
+            adim += 1
+            try:
+                if adim % 2 == 0:
+                    x = round(random.uniform(1.0, 12.0), 1)
+                    z = round(random.uniform(1.0, 12.0), 1)
+                    await self.api.walk(Location(x, 0.0, z))
+                else:
+                    await self.api.send_emote(random.choice(dans))
+            except Exception:
+                pass
 
     async def on_start(self, sm): dc("🟢 Bot Aktif (7/24)", "ASKODASIBOT aktif!", 3066993); asyncio.create_task(self.dongu())
 
@@ -66,7 +75,7 @@ class BenimBotum(Bot):
         dc(f"💬 @{user.username}", message, 3447003); self.oda[user.username.lower()] = user
         if not message.strip().startswith("!"): return
         p = message.strip().split(); cmd = p[0].lower(); arg = p[1].lstrip("@") if len(p) > 1 else ""; yv = self.yetki(user.username)
-        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle, !giyin")
+        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle, !giyin, !gel")
         elif cmd == "!ls": await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {', '.join(f'@{x}' for x in self.roller['staff']) or 'Yok'} | 👮 MOD: {', '.join(f'@{x}' for x in self.roller['mod']) or 'Yok'} | 💎 VIP: {', '.join(f'@{x}' for x in self.roller['vip']) or 'Yok'}")
         elif cmd == "!report" and len(p) >= 3:
             g = user.username.lower()
@@ -100,6 +109,11 @@ class BenimBotum(Bot):
         elif cmd == "!unban" and yv >= 3 and arg:
             try: await self.api.unban(arg); await self.api.chat(f"🔓 @{arg} yasağı kalktı!")
             except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
+        elif cmd == "!gel" and yv >= 3:
+            try:
+                pos = getattr(user, "position", None) or getattr(user, "location", None)
+                if pos: await self.api.walk(pos); await self.api.chat("🏃‍♂️ Geldim!")
+            except Exception as e: await self.api.chat(f"⚠️ Yürüme hatası: {e}")
         elif cmd == "!giyin" and yv == 4:
             try:
                 kiyafet = None
