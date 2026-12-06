@@ -123,24 +123,17 @@ class BenimBotum(Bot):
         elif cmd == "!unban" and yv >= 3 and arg:
             try: await self.api.unban(arg); await self.api.chat(f"🔓 @{arg} yasağı kalktı!")
             except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
+        elif cmd == "!giyin" and yv >= 3:
+            try: kiyafet = await self.api.outfit_of(user.id); await self.api.wear(kiyafet); await self.api.chat(f"👔✨ @{user.username} kıyafetlerin üzerime kopyalandı!")
+            except Exception as e: await self.api.chat(f"⚠️ Kıyafet hatası: {e}")
         elif cmd == "!gel" and yv >= 3:
             try:
                 pos = self.konumlar.get(user.username.lower())
-                if pos:
-                    await self.yurut(pos)
-                    await self.api.chat("🏃‍♂️ Geldim!")
-                else:
-                    await self.api.chat("⚠️ Önce odada bir adım at ki konumunu göreyim!")
+                if pos: await self.yurut(pos); await self.api.chat("🏃‍♂️ Geldim!")
+                else: await self.api.chat("⚠️ Önce odada bir adım at ki konumunu göreyim!")
             except Exception as e:
                 metotlar = [m for m in dir(self.api) if "walk" in m.lower() or "move" in m.lower() or "pos" in m.lower()]
                 await self.api.chat(f"⚠️ Hata: {e} | Metotlar: {', '.join(metotlar)}")
         elif cmd == "!noktaekle" and yv >= 3:
             pos = self.konumlar.get(user.username.lower())
-            if pos:
-                self.noktalar.append(pos)
-                await self.api.chat(f"📍 Yürüme noktası eklendi! (Toplam: {len(self.noktalar)} nokta)")
-            else:
-                await self.api.chat("⚠️ Önce odada bir adım at, sonra !noktaekle yaz!")
-        elif cmd == "!noktasil" and yv >= 3:
-            self.noktalar.clear()
-            await self.api.chat("🗑️ Tüm yürüme noktaları temizlendi!")
+            if pos: self.noktalar.append(pos); await self.api.chat(f"📍 Yürüme noktası eklendi! (Toplam: {len(self.noktalar)} nokta)")
