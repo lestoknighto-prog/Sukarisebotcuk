@@ -37,8 +37,7 @@ class BenimBotum(Bot):
         return self.oda[h].id if h in self.oda else next((u.id for u in getattr(getattr(self, "room", None), "users", []) if u.username.lower() == h), None)
 
     async def yurut(self, hedef: Location):
-        if hasattr(self.api, "walk_to"): await self.api.walk_to(hedef)
-        elif hasattr(self.api, "walk"): await self.api.walk(hedef)
+        if hasattr(self.api, "walk"): await self.api.walk(hedef)
         elif hasattr(self.api, "move"): await self.api.move(hedef)
 
     async def dongu(self):
@@ -46,7 +45,7 @@ class BenimBotum(Bot):
         while True:
             await asyncio.sleep(8); adim += 1
             try:
-                if adim % 2 == 0: await self.yurut(random.choice(self.noktalar) if self.noktalar else Location(round(random.uniform(2.0, 12.0), 1), 0.0, round(random.uniform(2.0, 12.0), 1)))
+                if adim % 2 == 0: await self.yurut(random.choice(self.noktalar) if self.noktalar else Location(round(random.uniform(2.0, 18.0), 1), 0.0, round(random.uniform(2.0, 18.0), 1)))
                 else: await self.api.send_emote(random.choice(dans))
             except Exception: pass
 
@@ -104,14 +103,9 @@ class BenimBotum(Bot):
             if (cmd == "!kick" and yv >= 2) or (cmd == "!ban" and yv >= 3):
                 try: await getattr(self.api, cmd[1:])(uid); await self.api.chat(f"🚫 @{arg} {cmd[1:]}landı!")
                 except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
-        elif cmd == "!gel" and yv >= 3 and (hedef := self.konumlar.get(user.username.lower())):
-            await self.yurut(hedef); await self.api.chat(f"🏃💨 Geldim @{user.username}!")
-        elif cmd == "!noktaekle" and yv >= 3 and (pos := self.konumlar.get(user.username.lower())):
-            self.noktalar.append(pos); await self.api.chat(f"📍 Nokta eklendi! ({len(self.noktalar)})")
-        elif cmd == "!noktasil" and yv >= 3:
-            self.noktalar.clear(); await self.api.chat("🗑️ Noktalar silindi.")
 
 if __name__ == "__main__":
     from sukarisebot.__main__ import main
     sys.argv = ["sukarisebot", "greeter:BenimBotum", "--room", ODA_ID, "--token", API_TOKEN]
     main()
+
