@@ -1,7 +1,8 @@
 import asyncio, json, os, random, sys, threading, time, urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from sukarisebot import Bot, Location, User
+from bot import Bot
+from models import Location, User
 
 class Ping(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -103,6 +104,6 @@ class BenimBotum(Bot):
                 except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
 
 if __name__ == "__main__":
-    from sukarisebot.__main__ import main
+    import __main__ as m
     sys.argv = ["sukarisebot", "greeter:BenimBotum", "--room", ODA_ID, "--token", API_TOKEN]
-    main()
+    m.main()
