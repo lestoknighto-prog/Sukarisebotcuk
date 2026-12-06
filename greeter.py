@@ -10,7 +10,8 @@ class Ping(BaseHTTPRequestHandler):
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), Ping).serve_forever(), daemon=True).start()
 
 OWNER, VIP_SINIR, SABIT_STAFF, WEBHOOK = "alo911", 500000, [], "https://discord.com"
-ODA_ID, API_TOKEN = "room-30dd9c9c7a1a6835", "srbot_b0b490aba3b6878a7f75889438ba76f2cd2e59ab01ebbfc6bdb637846763bc65"
+ODA_ID = "room-30dd9c9c7a1a6835"
+API_TOKEN = "srbot_b0b490aba3b6878a7f75889438ba76f2cd2e59ab01ebbfc6bdb637846763bc65"
 
 def dc(b, m, r=3447003):
     v = {"embeds": [{"title": b, "description": m, "color": r, "footer": {"text": datetime.now().strftime("%d.%m.%Y %H:%M")}}]}
@@ -104,4 +105,5 @@ class BenimBotum(Bot):
 
 if __name__ == "__main__":
     from sukarisebot.__main__ import main
-    sys.argv = ["sukarisebot", "--room", ODA_ID, "--token", API_TOKEN, "greeter:BenimBotum"]; main()
+    sys.argv = ["sukarisebot", "--room", ODA_ID, "--token", API_TOKEN, "greeter:BenimBotum"]
+    main()
