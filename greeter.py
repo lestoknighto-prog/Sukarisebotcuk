@@ -124,4 +124,3 @@ class BenimBotum(Bot):
 
 if __name__ == "__main__":
     from sukarisebot.__main__ import main
-    sys.argv = ["sukarisebot", "greeter:BenimBotum", ODA_ID, API_TOKEN]
