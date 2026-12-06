@@ -116,19 +116,9 @@ class BenimBotum(Bot):
             except Exception as e: await self.api.chat(f"⚠️ Yürüme hatası: {e}")
         elif cmd == "!giyin" and yv == 4:
             try:
-                kiyafet = None
-                for fn in ("get_outfit", "get_user_outfit", "user_outfit", "fetch_outfit"):
-                    if hasattr(self.api, fn):
-                        kiyafet = await getattr(self.api, fn)(user.id)
-                        break
-                if kiyafet is None and hasattr(user, "outfit"):
-                    kiyafet = user.outfit
-                if kiyafet:
-                    await self.api.set_outfit(kiyafet)
-                    await self.api.chat("👔✨ Kıyafetlerin üzerime kopyalandı kral!")
-                else:
-                    metotlar = [m for m in dir(self.api) if "outfit" in m.lower() or "wardrobe" in m.lower() or "wear" in m.lower()]
-                    await self.api.chat(f"⚠️ Kıyafet bulunamadı. API metotları: {', '.join(metotlar) or 'Yok'}")
+                kiyafet = await self.api.outfit_of(user.id)
+                await self.api.wear(kiyafet)
+                await self.api.chat("👔✨ Kıyafetlerin üzerime kopyalandı kral!")
             except Exception as e:
                 await self.api.chat(f"⚠️ Kıyafet hatası: {e}")
 
