@@ -9,13 +9,11 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
 
-# --- AYARLAR ---
 OWNER = "alo911"
 VIP_SINIR = 500000
 SABIT_STAFF = []
-WEBHOOK = "https://discord.com" # Buraya kendi Discord Webhook linkini yapıştır
+WEBHOOK = "https://discord.com"
 
-# --- 7/24 AKTİF TUTMA SUNUCUSU ---
 class Ping(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -26,7 +24,6 @@ class Ping(BaseHTTPRequestHandler):
 
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), Ping).serve_forever(), daemon=True).start()
 
-# --- YARDIMCI FONKSİYONLAR ---
 def dc(b, m, r=3447003):
     if not WEBHOOK.startswith("https://discord.com"):
         return
@@ -43,7 +40,6 @@ def yukle(d, v):
 def kaydet(d, v):
     json.dump(v, open(d, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
-# --- ANA BOT SINIFI ---
 class BenimBotum(Bot):
     def __init__(self):
         super().__init__()
@@ -51,15 +47,11 @@ class BenimBotum(Bot):
         for s in SABIT_STAFF:
             if s.lower() not in self.roller["staff"]:
                 self.roller["staff"].append(s.lower())
-        
         self.bagis = yukle("bagislar.json", {})
         self.rep = yukle("reportlar.json", [])
         self.banlar = yukle("banlar.json", {})
-        
-        # Kayıtlı yürüme noktalarını yükle
         ham_noktalar = yukle("noktalar.json", [])
         self.noktalar = [Location(n["x"], n["y"], n["z"]) for n in ham_noktalar]
-        
         self.oda = {}
         self.srep = {}
         self.konumlar = {}
@@ -82,7 +74,6 @@ class BenimBotum(Bot):
         return None
 
     async def yurut(self, hedef: Location):
-        # Kütüphanedeki olası tüm yürüme metodlarını sırayla dener
         for metod in ("walk_to", "walk", "move", "set_position"):
             if hasattr(self.api, metod):
                 try:
@@ -100,11 +91,7 @@ class BenimBotum(Bot):
             adim += 1
             try:
                 if adim % 2 == 0:
-                    if self.noktalar:
-                        hedef = random.choice(self.noktalar)
-                    else:
-                        # Nokta eklenmediyse odanın merkezine yakın dar bir alanda rastgele gezer
-                        hedef = Location(round(random.uniform(3.0, 10.0), 1), 0.0, round(random.uniform(3.0, 10.0), 1))
+                    hedef = random.choice(self.noktalar) if self.noktalar else Location(round(random.uniform(3.0, 10.0), 1), 0.0, round(random.uniform(3.0, 10.0), 1))
                     await self.yurut(hedef)
                 else:
                     await self.api.send_emote(random.choice(danslar))
@@ -124,7 +111,6 @@ class BenimBotum(Bot):
         self.konumlar[u.lower()] = pos
         yv = self.yetki(u)
         dc("📥 Katıldı", f"**@{u}** girdi.", 3066993)
-        
         if yv == 4:
             await self.api.chat(f"👑✨ MEKANIN SAHİBİ @{u} ODAYA TEŞRİF ETTİ! HOŞ GELDİN KRAL! ✨👑")
         elif yv in (2, 3):
@@ -148,7 +134,6 @@ class BenimBotum(Bot):
         kaydet("bagislar.json", self.bagis)
         dc("💰 Bahşiş", f"**@{s.username}** -> **{m} Gold**", 15844367)
         await self.api.chat(f"💖🎉 TEŞEKKÜRLER @{s.username}! {m} Gold için sağ ol! 🎉💖")
-        
         if t >= VIP_SINIR and u not in self.roller["vip"]:
             self.roller["vip"].append(u)
             kaydet("roller.json", self.roller)
@@ -167,13 +152,11 @@ class BenimBotum(Bot):
 
         if cmd == "!help":
             await self.api.chat("📜 !report @isim sebep | !ls | 💎 VIP: !mute | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil, !gel, !noktaekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle")
-        
         elif cmd == "!ls":
-            staff_str = ', '.join(f'@{x}' for x in self.roller['staff']) or 'Yok'
-            mod_str = ', '.join(f'@{x}' for x in self.roller['mod']) or 'Yok'
-            vip_str = ', '.join(f'@{x}' for x in self.roller['vip']) or 'Yok'
-            await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {staff_str} | 👮 MOD: {mod_str} | 💎 VIP: {vip_str}")
-
+            s_str = ', '.join(f'@{x}' for x in self.roller['staff']) or 'Yok'
+            m_str = ', '.join(f'@{x}' for x in self.roller['mod']) or 'Yok'
+            v_str = ', '.join(f'@{x}' for x in self.roller['vip']) or 'Yok'
+            await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {s_str} | 👮 MOD: {m_str} | 💎 VIP: {v_str}")
         elif cmd == "!report" and len(p) >= 3:
             g = user.username.lower()
             if time.time() - self.srep.get(g, 0) < 20:
@@ -192,18 +175,15 @@ class BenimBotum(Bot):
                     await self.api.chat(f"🔇🚨 @{hedef} 5 rapordan 15 DK SUSTURULDU!")
                 except Exception:
                     pass
-
         elif cmd == "!reportlar" and yv >= 2:
             if not self.rep:
                 return await self.api.chat("📭 Kayıtlı rapor yok.")
             for r in self.rep[-3:]:
                 await self.api.chat(f"#{r['id']} @{r['eden']} -> @{r['edilen']}: {r['sebep']}")
-
         elif cmd == "!reporttemizle" and yv >= 4:
             self.rep = []
             kaydet("reportlar.json", self.rep)
             await self.api.chat("🗑️ Reportlar temizlendi.")
-
         elif cmd in ("!vipekle", "!vipsil", "!staffekle", "!staffsil", "!modekle", "!modsil") and arg:
             rol = "vip" if "vip" in cmd else ("staff" if "staff" in cmd else "mod")
             if (rol == "staff" and yv < 4) or (rol in ("vip", "mod") and yv < 3):
@@ -216,7 +196,6 @@ class BenimBotum(Bot):
                 self.roller[rol].remove(arg.lower())
                 kaydet("roller.json", self.roller)
                 await self.api.chat(f"🗑️ @{arg} {rol.upper()}'dan silindi.")
-
         elif cmd == "!mute" and arg and yv >= 1 and (uid := await self.id_bul(arg)):
             dk = int(p[2]) if len(p) > 2 and p[2].isdigit() else 15
             if yv == 1 and dk > 15:
@@ -226,7 +205,17 @@ class BenimBotum(Bot):
                 await self.api.chat(f"🔇 @{arg} {dk} dk susturuldu!")
             except Exception as e:
                 await self.api.chat(f"⚠️ Hata: {e}")
-
         elif cmd == "!unmute" and yv >= 2 and arg and (uid := await self.id_bul(arg)):
             try:
                 await self.api.mute(uid, 1)
+                await self.api.chat(f"🔊 @{arg} susturması kaldırıldı!")
+            except Exception as e:
+                await self.api.chat(f"⚠️ Hata: {e}")
+        elif cmd == "!kick" and yv >= 2 and arg and (uid := await self.id_bul(arg)):
+            try:
+                await self.api.kick(uid)
+                await self.api.chat(f"👢 @{arg} odadan atıldı!")
+            except Exception as e:
+                await self.api.chat(f"⚠️ Hata: {e}")
+        elif cmd == "!ban" and yv >= 3 and arg and (uid := await self.id_bul(arg)):
+            try:
