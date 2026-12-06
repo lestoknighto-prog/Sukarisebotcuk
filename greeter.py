@@ -66,7 +66,7 @@ class BenimBotum(Bot):
         dc(f"💬 @{user.username}", message, 3447003); self.oda[user.username.lower()] = user
         if not message.strip().startswith("!"): return
         p = message.strip().split(); cmd = p[0].lower(); arg = p[1].lstrip("@") if len(p) > 1 else ""; yv = self.yetki(user.username)
-        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle")
+        if cmd == "!help": await self.api.chat("📜 !report @isim sebep (5 rep=Oto Mute) | !ls | 💎 VIP: !mute (max 15dk) | 👮 Mod+: !kick, !unmute, !reportlar | 🛡️ Staff+: !ban, !unban, !modekle/sil, !vipekle/sil | 👑 Owner: !staffekle/sil, !reporttemizle, !giyin")
         elif cmd == "!ls": await self.api.chat(f"👑 Owner: @{OWNER} | 🛡️ STAFF: {', '.join(f'@{x}' for x in self.roller['staff']) or 'Yok'} | 👮 MOD: {', '.join(f'@{x}' for x in self.roller['mod']) or 'Yok'} | 💎 VIP: {', '.join(f'@{x}' for x in self.roller['vip']) or 'Yok'}")
         elif cmd == "!report" and len(p) >= 3:
             g = user.username.lower()
@@ -100,6 +100,13 @@ class BenimBotum(Bot):
         elif cmd == "!unban" and yv >= 3 and arg:
             try: await self.api.unban(arg); await self.api.chat(f"🔓 @{arg} yasağı kalktı!")
             except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
+        elif cmd == "!giyin" and yv == 4:
+            try:
+                kiyafet = await self.api.get_user_outfit(user.id)
+                await self.api.set_outfit(kiyafet)
+                await self.api.chat("👔✨ Kıyafetlerin üzerime kopyalandı kral!")
+            except Exception as e:
+                await self.api.chat(f"⚠️ Kıyafet hatası: {e}")
 
 if __name__ == "__main__":
     BenimBotum().start()
