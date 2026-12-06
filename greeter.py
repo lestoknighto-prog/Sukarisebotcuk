@@ -10,7 +10,7 @@ class Ping(BaseHTTPRequestHandler):
 threading.Thread(target=lambda: HTTPServer(("0.0.0.0", int(os.environ.get("PORT", 10000))), Ping).serve_forever(), daemon=True).start()
 
 OWNER, VIP_SINIR = "alo911", 500000
-SABIT_STAFF = []  # Kalıcı staff isimlerini buraya ekleyebilirsin: ["isim1", "isim2"]
+SABIT_STAFF = []
 WEBHOOK = "https://discord.com"
 
 def dc(b, m, r=3447003):
@@ -102,9 +102,19 @@ class BenimBotum(Bot):
             except Exception as e: await self.api.chat(f"⚠️ Hata: {e}")
         elif cmd == "!giyin" and yv == 4:
             try:
-                kiyafet = await self.api.get_user_outfit(user.id)
-                await self.api.set_outfit(kiyafet)
-                await self.api.chat("👔✨ Kıyafetlerin üzerime kopyalandı kral!")
+                kiyafet = None
+                for fn in ("get_outfit", "get_user_outfit", "user_outfit", "fetch_outfit"):
+                    if hasattr(self.api, fn):
+                        kiyafet = await getattr(self.api, fn)(user.id)
+                        break
+                if kiyafet is None and hasattr(user, "outfit"):
+                    kiyafet = user.outfit
+                if kiyafet:
+                    await self.api.set_outfit(kiyafet)
+                    await self.api.chat("👔✨ Kıyafetlerin üzerime kopyalandı kral!")
+                else:
+                    metotlar = [m for m in dir(self.api) if "outfit" in m.lower() or "wardrobe" in m.lower() or "wear" in m.lower()]
+                    await self.api.chat(f"⚠️ Kıyafet bulunamadı. API metotları: {', '.join(metotlar) or 'Yok'}")
             except Exception as e:
                 await self.api.chat(f"⚠️ Kıyafet hatası: {e}")
 
