@@ -1,9 +1,11 @@
-import asyncio, json, os, random, threading, time, urllib.request
+import asyncio, json, os, random, sys, threading, time, urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from sukarisebot import Bot, Location, User
 
 OWNER, VIP_SINIR, SABIT_STAFF, WEBHOOK = "alo911", 500000, [], "https://discord.com"
+ODA_ID = "room-30dd9c9c7a1a6835"
+API_TOKEN = "srbot_b0b490aba3b6878a7f75889438ba76f2cd2e59ab01ebbfc6bdb637846763bc65"
 
 class Ping(BaseHTTPRequestHandler):
     def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
@@ -120,4 +122,3 @@ class BenimBotum(Bot):
             else: await self.api.chat("⚠️ Yürüme desteklenmiyor.")
         elif cmd == "!noktaekle" and yv >= 3:
             if not (pos := self.konumlar.get(user.username.lower())): return await self.api.chat("⚠️ 1 adım atıp tekrar dene!")
-            self.noktalar.append(pos); kaydet("noktalar.json", [{"x": n.x, "y": n.y, "z": n.z} for n in self.noktalar]); await self.api.chat(f"📍 Nokta kaydedildi! ({len(self.noktalar)})")
