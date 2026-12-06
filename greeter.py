@@ -143,3 +143,4 @@ class BenimBotum(Bot):
                 await self.api.chat("⚠️ Önce odada bir adım at, sonra !noktaekle yaz!")
         elif cmd == "!noktasil" and yv >= 3:
             self.noktalar.clear()
+            await self.api.chat("🗑️ Tüm yürüme noktaları temizlendi!")
